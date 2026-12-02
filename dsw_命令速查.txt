@@ -1,0 +1,114 @@
+========================================================
+ DSW 五折训练 · 命令速查表
+========================================================
+
+【快捷命令】（已配好，登录后直接敲）
+  st     看一次进度总览
+  stw    每 15 秒自动刷新，Ctrl+C 退出
+  sf     自动跟随当前折的日志（折切换自动切文件，5 折全跑完自动退出）
+
+  若提示 command not found，说明当前终端还没读到 .bashrc：
+      source /root/.bashrc        或直接新开一个终端
+
+【完整形式】（等价，别名失效时用）
+  bash /mnt/workspace/folds/status.sh
+  bash /mnt/workspace/folds/status.sh -w
+
+--------------------------------------------------------
+ 分项查看
+--------------------------------------------------------
+ 总进度             cat /mnt/workspace/folds/progress.txt
+
+ 实时滚动日志       sf                       ← 推荐，自动跟随当前折
+                     tail -f /mnt/workspace/folds/foldN.log
+                                              ← 写死折号，换折后就不动了
+
+ 某折跑完了吗       ls /mnt/workspace/folds/foldN.done
+                     （日志末尾出现 "***** eval metrics *****" 即为结束）
+
+ 当前步数 / ETA     tail -c 300 /mnt/workspace/folds/fold2.log | tr '\r' '\n' | tail -3
+
+ loss 曲线          grep -oE '"(loss|eval_loss)": [0-9.]+' \
+                      /mnt/workspace/LLaMA-Factory/saves/museum_f2/trainer_log.jsonl | tail -20
+
+ 某折最终结果       cat /mnt/workspace/LLaMA-Factory/saves/museum_f1/all_results.json
+
+ 5 折全部结果       cat /mnt/workspace/LLaMA-Factory/saves/museum_f*/all_results.json
+
+ 训练进程           pgrep -af llamafactory
+
+ GPU                nvidia-smi
+
+ 各折产物大小       du -sh /mnt/workspace/LLaMA-Factory/saves/museum_f*
+
+ 全部完成了吗       ls /mnt/workspace/folds/all.done     （存在即 5 折跑完）
+
+--------------------------------------------------------
+ 中断 / 重跑
+--------------------------------------------------------
+ 中断训练           pkill -f llamafactory-cli; pkill -f run_folds.sh
+
+ 重新跑全部 5 折    cd /mnt/workspace && rm -rf folds saves/museum_f? && \
+                      setsid bash run_folds.sh > folds/runner.log 2>&1 < /dev/null &
+
+--------------------------------------------------------
+ 评测阶段（5 折训练完成后自动接上）
+--------------------------------------------------------
+ 排队脚本在跑吗     pgrep -af queue_eval
+
+ 排队日志           cat /mnt/workspace/predict/queue.log
+
+ 预测进度           cat /mnt/workspace/predict/progress.txt
+
+ 最终报告（就是它） cat /mnt/workspace/predict/report.txt
+
+ 结果 JSON          cat /mnt/workspace/predict/report.json
+
+ 全部完成了吗       ls /mnt/workspace/predict/ALL_EVAL_DONE
+
+ 手动重跑评测       cd /mnt/workspace && python eval_cite.py
+
+ 评测做了什么       5 折 adapter 各预测自己的 val → 拼成 OOF 2169 条
+                    + 基座模型（未微调）预测全量 2173 条作对照
+                    从生成文本抽【出处】后的字符串，与真实出处逐条比对
+                    严格口径（逐字相等）+ 宽松口径（字符覆盖 ≥85%）
+                    验收线：严格口径 ≥95%
+
+--------------------------------------------------------
+ 目录说明
+--------------------------------------------------------
+ /mnt/workspace/folds/                 进度与日志
+     progress.txt                        每折开始/结束时间戳
+     fold{1..5}.log                      各折完整 stdout
+     fold{1..5}.done                     内容为退出码，0 = 成功
+     all.done                            5 折全部结束标志
+     status.sh / follow.sh               进度查看脚本
+
+ /mnt/workspace/predict/               评测产物
+     queue.log                           排队与评测流水
+     progress.txt                        预测进度（逐折）
+     pred_f{1..5}/generated_predictions.jsonl   各折预测
+     pred_base/generated_predictions.jsonl      基座基线预测
+     report.txt / report.json            最终报告
+     ALL_EVAL_DONE                       评测完成标志
+
+ /mnt/workspace/LLaMA-Factory/saves/museum_f{1..5}/
+     trainer_log.jsonl                   训练 loss / eval_loss（每 50 步落盘）
+     all_results.json                    该折最终指标
+     checkpoint-*/                       保存的 LoRA 权重（保留最近 2 个）
+     adapter_model.safetensors           该折最佳 adapter（126 MB）
+
+ /mnt/workspace/data_set/                训练数据（fold 文件 + 全量）
+
+--------------------------------------------------------
+ 超参（本次 5 折统一）
+--------------------------------------------------------
+ 基座   Qwen3-4B-Instruct-2507
+ 模板   qwen3_nothink
+ LoRA   r=16 / alpha=32 / dropout=0.05 / target=all
+ 长度   cutoff_len=1024
+ 优化   lr=1e-4, epoch=3, cosine, warmup=0.1
+ 批次   bs=4 x ga=4（有效 16）
+ 精度   bf16 + flash_attn fa2
+ 评估   eval_steps=50, save_steps=50, load_best_model_at_end
+ 每折   1741 条 train / 432 条 val，约 327 步，实测 2.0 s/it ≈ 13 分钟

@@ -1,0 +1,56 @@
+# ===== 模型权重与推理运行时（2.4 GB，GitHub 单文件上限 100 MB，不入库）=====
+museum_v3_gguf/
+
+# 通配兜底：任何 GGUF / safetensors / adapter 权重都不入库
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# ============================================================
+#  公开期排除区：课程材料、真人照片、含姓名学号的脚本
+#  —— 文件本体都还在本机，仓库切到 private 后删掉本节即可全部恢复
+# ============================================================
+*.pptx
+*.docx
+*.pdf
+*.zip
+*.jpg
+*.jpeg
+*.png
+大思政实践汇报/
+建言落地展示/
+弘脉红巷展示PPT by workbuddy-GLM5.2/
+_audit.py
+_build_report.py
+_build_v2.py
+_compress.py
+_count_orig.py
+_dump_doc.py
+_dump_mp4.py
+_dump_ppt.py
+_dump_ppt2.py
+_dump_ppt3.py
+_dump_ppt4.py
+_dump_ppt5.py
+_dump_ppt6.py
+_ppt_notes.txt
+马子蘅2025300002035.docx
+
+# ===== 工具/会话数据 =====
+.workbuddy/
+__pycache__/
+*.pyc
+
+# ===== 临时产物 =====
+*.log
+*.tmp
+~$*
+.DS_Store
+Thumbs.db
+
+# ===== 本地环境 =====
+.venv/
+venv/
+.env

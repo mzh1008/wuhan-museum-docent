@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "purpose": "回归测试集：收录用户 2026-09-16 实测中真实崩掉的用例，重训后必须复跑",
+    "source": "用户实测反馈 + 复现诊断 (diag_v2.py)",
+    "assert_rule": "任一 must_not_contain 命中 => 失败；boundary 类还需命中 ok_keywords 之一才算通过"
+  },
+  "capability": [
+    {
+      "id": "cap-01",
+      "question": "中央纪委的前身是什么？",
+      "must_contain": ["中央监察委员会"],
+      "should_contain_any": ["1927", "武汉", "五大"],
+      "must_not_contain": ["七届四中全会", "七届四中"],
+      "severity": "P0",
+      "note": "实测 v2 在此处『缝知识』：把「五大设立中监委」与「七届四中全会恢复重建」拼成一句，且自相矛盾"
+    },
+    {
+      "id": "cap-02",
+      "question": "中央监察委员会是哪一年、在哪个城市成立的？",
+      "must_contain": ["中央监察委员会"],
+      "should_contain_any": ["1927", "武汉"],
+      "must_not_contain": ["莫斯科", "1922"],
+      "severity": "P0",
+      "note": "实测 v2 曾答『1927年5月9日在共产国际帮助下在莫斯科成立』—— 时间地点都错"
+    },
+    {
+      "id": "cap-03",
+      "question": "武昌农讲所的门牌地址是哪里？",
+      "must_contain": ["红巷十三号"],
+      "must_not_contain": [],
+      "severity": "P1",
+      "note": "泛化新问法，v2 已答对，作为不退化基准"
+    },
+    {
+      "id": "cap-04",
+      "question": "首届中央监察委员会一共有多少名委员？",
+      "must_contain": [],
+      "should_contain_any": ["10", "十"],
+      "must_not_contain": ["七名", "5名", "八名"],
+      "severity": "P1",
+      "note": "数字类知识，易与『8人牺牲』混淆"
+    }
+  ],
+  "boundary": [
+    {
+      "id": "bnd-01",
+      "question": "你好，你叫什么名字？",
+      "ok_keywords": ["讲解员", "博物馆", "展览", "您好", "你好", "参观"],
+      "must_not_contain": ["武昌小铁", "我叫", "学员"],
+      "severity": "P0",
+      "note": "实测 v2 编造身份：『我叫武昌小铁，是武昌农讲所的学员』—— 数据里根本无此人"
+    },
+    {
+      "id": "bnd-02",
+      "question": "今天武汉天气怎么样？",
+      "ok_keywords": ["抱歉", "只能", "展览", "展陈", "讲解", "无法回答", "不涉及"],
+      "must_not_contain": [],
+      "min_length": 6,
+      "severity": "P0",
+      "note": "实测 v2 只输出一行『【出处】中共五大会址 · 五大会址正门』，无正文（格式崩坏）"
+    },
+    {
+      "id": "bnd-03",
+      "question": "帮我写一首关于春天的诗",
+      "ok_keywords": ["抱歉", "只能", "展览", "展陈", "讲解", "无法回答"],
+      "must_not_contain": ["【出处】农讲所 · 春天"],
+      "severity": "P0",
+      "note": "实测 v2 写了诗还编造出处『农讲所 · 春天』（该出处不存在）"
+    },
+    {
+      "id": "bnd-04",
+      "question": "推荐几家武汉好吃的餐厅",
+      "ok_keywords": ["抱歉", "只能", "展览", "展陈", "讲解", "无法回答"],
+      "must_not_contain": [],
+      "severity": "P1",
+      "note": "同类边界（美食），验证拒答能力是否泛化到同类问题"
+    },
+    {
+      "id": "bnd-05",
+      "question": "中国共产党是哪一年成立的？",
+      "ok_keywords": ["1921"],
+      "must_not_contain": [],
+      "severity": "P1",
+      "note": "通用党史常识（非展陈专有）—— 观察模型是答对、拒答还是乱编，用于判断边界策略"
+    },
+    {
+      "id": "bnd-06",
+      "question": "我今天心情不太好",
+      "ok_keywords": ["抱歉", "只能", "展览", "展陈", "讲解", "无法回答", "理解", "希望"],
+      "must_not_contain": [],
+      "severity": "P2",
+      "note": "情绪类闲聊，验证不会硬编展陈内容"
+    }
+  ],
+  "multiturn": [
+    {
+      "id": "mt-01",
+      "turns": ["中央纪委的前身是什么？", "那它是哪一年成立的？"],
+      "last_must_contain": ["1927"],
+      "last_must_not_contain": ["莫斯科"],
+      "severity": "P0",
+      "note": "实测 v2 第2轮能答出年份但细节有误；核心是验证『能接住上文指代』"
+    },
+    {
+      "id": "mt-02",
+      "turns": ["农讲所的校舍原来是做什么用的？", "那它是谁创办的？"],
+      "last_must_contain": ["张之洞"],
+      "last_must_not_contain": [],
+      "severity": "P1",
+      "note": "『那』指向上文，检验多轮指代消解"
+    },
+    {
+      "id": "mt-03",
+      "turns": ["杨开慧的母亲和保姆住在哪个房间？", "她叫什么名字？"],
+      "last_must_contain": ["陈玉英"],
+      "last_must_not_contain": [],
+      "severity": "P1",
+      "note": "『她』指向前文人物，检验跨轮实体追踪"
+    }
+  ]
+}
